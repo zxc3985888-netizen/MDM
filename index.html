@@ -4,352 +4,391 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>MDM2</title>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="apple-mobile-web-app-title" content="國軍 MDM V9.1" />
+  <title>國軍 MDM V9.1</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
-      --bg-dark: #0f1115;
-      --accent-yellow: #f6c90e;
-      --text-light: #ffffff;
-      --text-muted: #b8beca;
+      --green-bg: #28cc00;
+      --yellow-bg: #f6f600;
     }
-
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
     }
-
     html, body {
       margin: 0;
       padding: 0;
       width: 100%;
       height: 100%;
-      background: var(--bg-dark);
-      color: var(--text-light);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Heiti TC", sans-serif;
+      background: #000;
       overflow: hidden;
     }
-
     .screen {
-      position: relative;
+      display: none;
+      flex-direction: column;
       width: 100%;
       height: 100%;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: calc(env(safe-area-inset-top) + 16px) 20px calc(env(safe-area-inset-bottom) + 20px);
-      background: var(--bg-dark);
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
     }
+    .screen.active { display: flex; }
 
-    .screen.gate-mode {
-      background: var(--accent-yellow);
-      color: #111318;
-    }
-
-    .bg-layer {
-      position: absolute;
-      inset: 0;
-      background-image: url("./IMG_0179.jpeg?v=179");
-      background-size: cover;
+    /* 底圖設定：請確認檔名與上傳到專案根目錄的檔案完全一致 */
+    .screenshot-screen {
+      position: relative;
+      background-color: var(--green-bg);
+      background-image: url("./IMG_0173.jpeg?v=173");
+      background-size: 100% 100%;
       background-position: center;
-      opacity: 0.22;
-      pointer-events: none;
+      background-repeat: no-repeat;
     }
 
-    .screen.gate-mode .bg-layer {
-      opacity: 0.08;
-    }
-
-    .content {
-      position: relative;
-      z-index: 1;
-      display: flex;
-      flex-direction: column;
-      height: 100%;
-      justify-content: space-between;
-    }
-
-    .top-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .chip-btn {
-      border: 0;
-      border-radius: 999px;
-      padding: 8px 14px;
-      font-size: 14px;
-      font-weight: 600;
-      background: rgba(255, 255, 255, 0.16);
-      color: #ffffff;
-      cursor: pointer;
-    }
-
-    .screen.gate-mode .chip-btn {
-      background: rgba(0, 0, 0, 0.14);
-      color: #111318;
-    }
-
-    .status-pill {
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 700;
-      background: rgba(246, 201, 14, 0.18);
-      color: var(--accent-yellow);
-    }
-
-    .screen.gate-mode .status-pill {
-      background: #111318;
-      color: var(--accent-yellow);
-    }
-
-    .clock-box {
+    /* 全透明背景直接疊加即時民國時間 */
+    .clock-overlay {
+      position: absolute;
+      left: 50%;
+      top: 52.0%;
+      transform: translate(-50%, -50%);
+      padding: 0;
       text-align: center;
-      margin-top: 12px;
-    }
-
-    .date-text {
-      font-size: 16px;
-      font-weight: 600;
-      color: var(--text-muted);
-    }
-
-    .screen.gate-mode .date-text {
-      color: rgba(17, 19, 24, 0.8);
-    }
-
-    .time-text {
-      font-size: 52px;
+      font-size: 29px;
       font-weight: 800;
-      letter-spacing: 2px;
-      line-height: 1.1;
-      margin-top: 4px;
+      color: #0c140a;
+      -webkit-text-stroke: 0.45px #0c140a;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+      background: transparent;
+      z-index: 5;
     }
 
-    .qr-card {
-      margin: auto;
-      width: 100%;
-      max-width: 348px;
-      background: #ffffff;
-      color: #111318;
-      border-radius: 20px;
-      padding: 18px;
+    /* 覆蓋主畫面底圖上的「上鎖時間」並允許點擊修改 */
+    .locktime-overlay {
+      position: absolute;
+      left: 50%;
+      top: 89.2%;
+      transform: translate(-50%, -50%);
+      padding: 2px 10px;
       text-align: center;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+      font-size: 15px;
+      font-weight: 600;
+      color: #0c140a;
+      background: var(--green-bg);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      cursor: pointer;
+      z-index: 6;
     }
 
-    .qr-box {
-      width: 304px;
-      height: 304px;
-      max-width: 100%;
-      aspect-ratio: 1 / 1;
-      margin: 0 auto 12px;
+    /* 透明點擊熱區：左上選單按鈕（修改身分證字號） */
+    .hotspot-menu {
+      position: absolute;
+      left: 2%;
+      top: 1.5%;
+      width: 16%;
+      height: 8%;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      z-index: 6;
+    }
+
+    /* 透明點擊熱區：白色管制標籤（開啟進出營區選單） */
+    .hotspot-label {
+      position: absolute;
+      left: 13%;
+      top: 70%;
+      width: 74%;
+      height: 16.5%;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      z-index: 6;
+    }
+
+    .yellow-screen { background: var(--yellow-bg); }
+
+    .topbar {
+      position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: #ffffff;
-      overflow: hidden;
+      background: #0a0a0a;
+      color: #f3f3f3;
+      height: 56px;
+      font-size: 16px;
+      font-weight: 500;
+      letter-spacing: 0.2px;
+      flex-shrink: 0;
     }
-
-    .qr-meta {
-      font-size: 13px;
-      line-height: 1.5;
-      color: #333842;
-      word-break: break-all;
-    }
-
-    .lock-time-row {
-      margin-top: 6px;
-      font-size: 12px;
-      font-weight: 600;
-      color: #5a6270;
-    }
-
-    .controls {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    .action-btn {
-      border: 0;
-      border-radius: 14px;
-      padding: 14px 12px;
+    .back-pill-btn {
+      position: absolute;
+      left: 14px;
+      background: #2a2a2a;
+      color: #f5f5f5;
+      border: 1px solid #444444;
+      border-radius: 16px;
+      padding: 6px 13px;
       font-size: 15px;
-      font-weight: 700;
+      font-weight: 400;
+      line-height: 1.2;
       cursor: pointer;
-      background: rgba(255, 255, 255, 0.14);
-      color: #ffffff;
     }
 
-    .action-btn.primary {
-      background: var(--accent-yellow);
-      color: #111318;
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.22);
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      z-index: 30;
     }
-
-    .action-btn.full {
-      grid-column: 1 / -1;
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      background: rgba(132, 236, 94, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
     }
-
-    .screen.gate-mode .action-btn {
-      background: rgba(17, 19, 24, 0.14);
-      color: #111318;
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #12220e;
+      margin-bottom: 2px;
     }
+    .modal-sub {
+      font-size: 13.5px;
+      color: #182b13;
+      margin-bottom: 14px;
+    }
+    .modal-btn {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.32);
+      border: none;
+      border-radius: 10px;
+      height: 44px;
+      font-size: 16px;
+      font-weight: 500;
+      color: #12220e;
+      margin-bottom: 9px;
+      cursor: pointer;
+    }
+    .modal-btn:last-child { margin-bottom: 0; }
 
-    .screen.gate-mode .action-btn.primary {
-      background: #111318;
-      color: var(--accent-yellow);
+    .qr-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 22px 20px 28px;
+    }
+    /* 「進入營區 / 離開營區」往下移並放大字體 */
+    .qr-action-title {
+      margin-top: 28px;
+      font-size: 56px;
+      font-weight: 500;
+      color: #161606;
+      letter-spacing: 3px;
+      line-height: 1.15;
+    }
+    .qr-center-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .qr-box {
+      background: #ffffff;
+      padding: 12px;
+      border-radius: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    /* 放大 QRCode 顯示尺寸 */
+    #qrcode img, #qrcode canvas {
+      display: block;
+      width: 304px !important;
+      height: 304px !important;
+      image-rendering: pixelated;
+    }
+    .refresh-btn {
+      margin-top: 12px;
+      background: none;
+      border: none;
+      font-size: 15px;
+      font-weight: 400;
+      color: #3a3a18;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .refresh-icon {
+      font-size: 25px;
+      font-weight: 800;
+      color: #111111;
+      line-height: 1;
+    }
+    .qr-meta {
+      text-align: center;
+      font-size: 15px;
+      font-weight: 400;
+      color: #191907;
+      line-height: 1.5;
+      font-variant-numeric: tabular-nums;
+    }
+    .editable-lock-row {
+      cursor: pointer;
+      display: inline-block;
+      padding: 2px 6px;
     }
   </style>
 </head>
 <body>
-  <main id="screen" class="screen">
-    <div class="bg-layer"></div>
-    <div class="content">
-      <div class="top-bar">
-        <button id="editIdBtn" class="chip-btn" type="button">設定身分證</button>
-        <span id="modeBadge" class="status-pill">一般模式</span>
+
+  <section id="mainScreen" class="screen screenshot-screen active">
+    <button class="hotspot-menu" onclick="editID()" aria-label="設定身分證字號"></button>
+    <div class="clock-overlay" id="liveClock">115/10/31 12:47:44</div>
+    <button class="hotspot-label" onclick="openModal()" aria-label="開啟管制標籤選單"></button>
+    <div class="locktime-overlay" id="mainLockTime" onclick="editLockTime()">上鎖時間：115/11/15 22:51:49</div>
+  </section>
+
+  <div id="actionModal" class="modal-backdrop" onclick="closeModal()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div class="modal-title">提示</div>
+      <div class="modal-sub">請選擇產生 QRCode 類型</div>
+      <button class="modal-btn" onclick="goQR('進入營區')">進入營區</button>
+      <button class="modal-btn" onclick="goQR('離開營區')">離開營區</button>
+      <button class="modal-btn" onclick="closeModal()">取 消</button>
+    </div>
+  </div>
+
+  <section id="qrScreen" class="screen yellow-screen">
+    <div class="topbar">
+      <button class="back-pill-btn" onclick="backMain()">‹ 返回</button>
+      <div>門禁 - QRCode</div>
+    </div>
+
+    <div class="qr-body">
+      <div class="qr-action-title" id="qrActionTitle">進入營區</div>
+
+      <div class="qr-center-stack">
+        <div class="qr-box">
+          <div id="qrcode"></div>
+        </div>
+        <button class="refresh-btn" onclick="refreshQR()">
+          <span class="refresh-icon">↻</span>
+          <span>更新 QRCode</span>
+        </button>
       </div>
 
-      <div class="clock-box">
-        <div id="dateText" class="date-text">--</div>
-        <div id="timeText" class="time-text">--:--:--</div>
-      </div>
-
-      <section class="qr-card">
-        <div id="qrBox" class="qr-box"></div>
-        <div id="qrMeta" class="qr-meta"></div>
-        <div id="lockTimeText" class="lock-time-row"></div>
-      </section>
-
-      <div class="controls">
-        <button id="toggleModeBtn" class="action-btn primary" type="button">切換進出營區</button>
-        <button id="refreshBtn" class="action-btn" type="button">更新 QR Code</button>
-        <button id="editLockTimeBtn" class="action-btn full" type="button">自訂上鎖時間</button>
+      <div class="qr-meta">
+        <div>時間來源： 手機</div>
+        <div>來源時間：<span id="qrSourceTime">115/11/21 03:23:27</span></div>
+        <div class="editable-lock-row" onclick="editLockTime()">上鎖時間：<span id="qrLockTime">115/11/15 22:51:49</span></div>
+        <div>版本號：MDM 9.1 Build 1</div>
       </div>
     </div>
-  </main>
+  </section>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script>
     const ID_KEY = "custom_id";
-    const MODE_KEY = "mdm2_gate_mode";
-    const LOCK_KEY = "mdm2_lock_time";
+    const LOCK_TIME_KEY = "custom_lock_time";
+    const DEFAULT_LOCK_TIME = "115/11/15 22:51:49";
 
-    const screenEl = document.getElementById("screen");
-    const modeBadgeEl = document.getElementById("modeBadge");
-    const dateTextEl = document.getElementById("dateText");
-    const timeTextEl = document.getElementById("timeText");
-    const qrBoxEl = document.getElementById("qrBox");
-    const qrMetaEl = document.getElementById("qrMeta");
-    const lockTimeTextEl = document.getElementById("lockTimeText");
-
-    let isGateMode = localStorage.getItem(MODE_KEY) === "1";
+    let userID = localStorage.getItem(ID_KEY) || "J123219819";
+    let customLockTime = localStorage.getItem(LOCK_TIME_KEY) || DEFAULT_LOCK_TIME;
+    let currentAction = "進入營區";
     let qrInstance = null;
 
-    function getUserId() {
-      return (localStorage.getItem(ID_KEY) || "A123456789").trim().toUpperCase();
+    function formatMinguo(date = new Date()) {
+      const rocYear = date.getFullYear() - 1911;
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${rocYear}/${pad(date.getMonth() + 1)}/${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
     }
 
-    function getLockTime() {
-      return (localStorage.getItem(LOCK_KEY) || "").trim();
+    function updateClock() {
+      document.getElementById("liveClock").textContent = formatMinguo(new Date());
     }
 
-    function formatMinguo(now) {
-      const rocYear = now.getFullYear() - 1911;
-      const month = String(now.getMonth() + 1).padStart(2, "0");
-      const day = String(now.getDate()).padStart(2, "0");
-      const hours = String(now.getHours()).padStart(2, "0");
-      const minutes = String(now.getMinutes()).padStart(2, "0");
-      const seconds = String(now.getSeconds()).padStart(2, "0");
-
-      return {
-        dateStr: `民國 ${rocYear}/${month}/${day}`,
-        timeStr: `${hours}:${minutes}:${seconds}`,
-        displayFull: `${rocYear}/${month}/${day} ${hours}:${minutes}:${seconds}`,
-        stamp: `${rocYear}${month}${day}${hours}${minutes}${seconds}`
-      };
+    function syncLockTimeUI() {
+      document.getElementById("qrLockTime").textContent = customLockTime;
+      document.getElementById("mainLockTime").textContent = `上鎖時間：${customLockTime}`;
     }
 
-    function applyModeUI() {
-      screenEl.classList.toggle("gate-mode", isGateMode);
-      modeBadgeEl.textContent = isGateMode ? "門禁模式" : "一般模式";
-      localStorage.setItem(MODE_KEY, isGateMode ? "1" : "0");
+    function editLockTime() {
+      const nextTime = prompt("請輸入新的上鎖時間：", customLockTime);
+      if (nextTime !== null && nextTime.trim() !== "") {
+        customLockTime = nextTime.trim();
+        localStorage.setItem(LOCK_TIME_KEY, customLockTime);
+        syncLockTimeUI();
+      }
     }
 
-    function renderQR() {
-      const userId = getUserId();
-      const action = isGateMode ? "GATE" : "NORMAL";
-      const nowInfo = formatMinguo(new Date());
-      const customLock = getLockTime();
-      const lockValue = customLock || nowInfo.stamp;
-      const payload = `${userId}|${action}|${lockValue}`;
+    function openModal() {
+      document.getElementById("actionModal").classList.add("open");
+    }
 
-      qrBoxEl.innerHTML = "";
+    function closeModal() {
+      document.getElementById("actionModal").classList.remove("open");
+    }
+
+    function goQR(action) {
+      currentAction = action;
+      closeModal();
+      document.getElementById("qrActionTitle").textContent = action;
+      document.getElementById("mainScreen").classList.remove("active");
+      document.getElementById("qrScreen").classList.add("active");
+      refreshQR();
+    }
+
+    function backMain() {
+      document.getElementById("qrScreen").classList.remove("active");
+      document.getElementById("mainScreen").classList.add("active");
+    }
+
+    function refreshQR() {
+      const nowStr = formatMinguo(new Date());
+      document.getElementById("qrSourceTime").textContent = nowStr;
+      syncLockTimeUI();
+      const payload = String(userID || "J123219819").trim().toUpperCase();
+      const container = document.getElementById("qrcode");
+      container.innerHTML = "";
+
       if (typeof QRCode === "function") {
-        qrInstance = new QRCode(qrBoxEl, {
+        qrInstance = new QRCode(container, {
           text: payload,
           width: 304,
           height: 304,
-          correctLevel: QRCode.CorrectLevel.M
+          colorDark: "#000000",
+          colorLight: "#ffffff",
+          correctLevel: QRCode.CorrectLevel.H
         });
       } else {
-        qrBoxEl.textContent = payload;
+        container.innerHTML = `<div style="width:304px;height:304px;display:flex;align-items:center;justify-content:center;color:#000;font-size:15px;text-align:center;padding:16px;">QR 套件載入中，請重整頁面</div>`;
       }
-
-      qrMetaEl.textContent = payload;
-      lockTimeTextEl.textContent = customLock
-        ? `上鎖時間：${customLock}`
-        : `上鎖時間：未自訂（使用當下 ${nowInfo.displayFull}）`;
     }
 
-    function tickClock() {
-      const { dateStr, timeStr } = formatMinguo(new Date());
-      dateTextEl.textContent = dateStr;
-      timeTextEl.textContent = timeStr;
+    function editID() {
+      const nextID = prompt("輸入要產生的身分證字號：", userID);
+      if (nextID && nextID.trim()) {
+        userID = nextID.trim().toUpperCase();
+        localStorage.setItem(ID_KEY, userID);
+      }
     }
 
-    document.getElementById("editIdBtn").addEventListener("click", () => {
-      const current = getUserId();
-      const next = prompt("請輸入身分證字號或代號：", current);
-      if (next !== null && next.trim() !== "") {
-        localStorage.setItem(ID_KEY, next.trim().toUpperCase());
-        renderQR();
-      }
-    });
-
-    document.getElementById("editLockTimeBtn").addEventListener("click", () => {
-      const nowInfo = formatMinguo(new Date());
-      const current = getLockTime() || nowInfo.displayFull;
-      const next = prompt("請輸入上鎖時間（留空則恢復使用當下時間，請勿輸入 | ）：", current);
-      if (next === null) return;
-
-      const cleaned = next.replace(/\|/g, "").trim();
-      if (cleaned === "") {
-        localStorage.removeItem(LOCK_KEY);
-      } else {
-        localStorage.setItem(LOCK_KEY, cleaned);
-      }
-      renderQR();
-    });
-
-    document.getElementById("toggleModeBtn").addEventListener("click", () => {
-      isGateMode = !isGateMode;
-      applyModeUI();
-      renderQR();
-    });
-
-    document.getElementById("refreshBtn").addEventListener("click", () => {
-      renderQR();
-    });
-
-    applyModeUI();
-    tickClock();
-    renderQR();
-    setInterval(tickClock, 1000);
+    syncLockTimeUI();
+    updateClock();
+    setInterval(updateClock, 1000);
   </script>
 </body>
 </html>
