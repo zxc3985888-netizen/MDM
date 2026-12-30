@@ -61,37 +61,19 @@
       white-space: nowrap;
       background: transparent;
       z-index: 5;
-    }
-
-    .locktime-overlay {
-      position: absolute;
-      left: 50%;
-      top: 89.2%;
-      transform: translate(-50%, -50%);
-      padding: 6px 14px;
-      text-align: center;
-      font-size: 15px;
-      font-weight: 600;
-      color: #0c140a;
-      background: var(--green-bg);
-      border: 1px dashed rgba(0, 0, 0, 0.25);
-      border-radius: 8px;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-      cursor: pointer;
-      z-index: 20;
+      pointer-events: none;
     }
 
     .hotspot-menu {
       position: absolute;
-      left: 2%;
-      top: 1.5%;
-      width: 16%;
-      height: 8%;
+      left: 1%;
+      top: 1%;
+      width: 20%;
+      height: 10%;
       background: transparent;
       border: none;
       cursor: pointer;
-      z-index: 6;
+      z-index: 20;
     }
 
     .hotspot-label {
@@ -103,7 +85,7 @@
       background: transparent;
       border: none;
       cursor: pointer;
-      z-index: 6;
+      z-index: 10;
     }
 
     .yellow-screen { background: var(--yellow-bg); }
@@ -139,25 +121,25 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.45);
+      background: rgba(0, 0, 0, 0.48);
       align-items: center;
       justify-content: center;
-      padding: 28px;
+      padding: 24px;
       z-index: 50;
     }
     .modal-backdrop.open { display: flex; }
     .modal-box {
       width: 100%;
       max-width: 360px;
-      background: rgba(132, 236, 94, 0.96);
+      background: rgba(132, 236, 94, 0.97);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       border-radius: 18px;
       padding: 16px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
     }
     .modal-title {
-      font-size: 16px;
+      font-size: 17px;
       font-weight: 700;
       color: #12220e;
       margin-bottom: 4px;
@@ -166,6 +148,14 @@
       font-size: 13.5px;
       color: #182b13;
       margin-bottom: 12px;
+      word-break: break-all;
+    }
+    .modal-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: #12220e;
+      margin-bottom: 4px;
     }
     .modal-input {
       width: 100%;
@@ -176,11 +166,11 @@
       font-size: 16px;
       background: #ffffff;
       color: #111111;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
     .modal-btn {
       width: 100%;
-      background: rgba(255, 255, 255, 0.45);
+      background: rgba(255, 255, 255, 0.5);
       border: none;
       border-radius: 10px;
       height: 44px;
@@ -264,36 +254,65 @@
       border-radius: 6px;
       background: rgba(0, 0, 0, 0.08);
       font-weight: 600;
+      border: none;
+      color: #191907;
+      font-size: 15px;
     }
   </style>
 </head>
 <body>
 
   <section id="mainScreen" class="screen screenshot-screen active">
-    <button type="button" class="hotspot-menu" id="editIdBtn" aria-label="設定身分證字號"></button>
+    <button type="button" class="hotspot-menu" id="menuBtn" aria-label="開啟選單"></button>
     <div class="clock-overlay" id="liveClock">115/10/31 12:47:44</div>
     <button type="button" class="hotspot-label" id="openModalBtn" aria-label="開啟管制標籤選單"></button>
-    <button type="button" class="locktime-overlay" id="mainLockTime">上鎖時間：115/11/15 22:51:49</button>
   </section>
 
+  <!-- 左上角三條線選單 -->
+  <div id="menuModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-title">選單設定</div>
+      <div class="modal-sub" id="menuSummary">目前身分證：--｜上鎖時間：--</div>
+      <button type="button" class="modal-btn primary" id="openLockEditorBtn">設定上鎖時間</button>
+      <button type="button" class="modal-btn" id="openIdEditorBtn">設定身分證字號</button>
+      <button type="button" class="modal-btn" id="openGateFromMenuBtn">進出營區 QRCode</button>
+      <button type="button" class="modal-btn" id="closeMenuBtn">關 閉</button>
+    </div>
+  </div>
+
+  <!-- 設定上鎖時間 -->
+  <div id="lockTimeModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-title">設定上鎖時間</div>
+      <div class="modal-sub">會同步顯示在 QR 頁並記在手機裡</div>
+      <label for="lockTimeInput" class="modal-label">上鎖時間</label>
+      <input type="text" id="lockTimeInput" class="modal-input" placeholder="例如：115/12/31 06:12:00" />
+      <button type="button" class="modal-btn primary" id="saveLockTimeBtn">儲存上鎖時間</button>
+      <button type="button" class="modal-btn" id="resetLockTimeBtn">恢復預設值</button>
+      <button type="button" class="modal-btn" id="cancelLockTimeBtn">取 消</button>
+    </div>
+  </div>
+
+  <!-- 設定身分證字號 -->
+  <div id="idModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-title">設定身分證字號</div>
+      <div class="modal-sub">用於產生 QRCode 內容</div>
+      <label for="idInput" class="modal-label">身分證字號或代號</label>
+      <input type="text" id="idInput" class="modal-input" placeholder="例如：J123219819" />
+      <button type="button" class="modal-btn primary" id="saveIdBtn">儲存身分證</button>
+      <button type="button" class="modal-btn" id="cancelIdBtn">取 消</button>
+    </div>
+  </div>
+
+  <!-- 進出營區選擇 -->
   <div id="actionModal" class="modal-backdrop">
-    <div class="modal-box" id="actionModalBox">
+    <div class="modal-box">
       <div class="modal-title">提示</div>
       <div class="modal-sub">請選擇產生 QRCode 類型</div>
       <button type="button" class="modal-btn" data-action="進入營區">進入營區</button>
       <button type="button" class="modal-btn" data-action="離開營區">離開營區</button>
       <button type="button" class="modal-btn" id="closeModalBtn">取 消</button>
-    </div>
-  </div>
-
-  <div id="lockTimeModal" class="modal-backdrop">
-    <div class="modal-box" id="lockTimeModalBox">
-      <div class="modal-title">修改上鎖時間</div>
-      <div class="modal-sub">輸入後會同步更新主畫面與 QR 頁</div>
-      <input type="text" id="lockTimeInput" class="modal-input" placeholder="例如：115/12/31 06:12:00" />
-      <button type="button" class="modal-btn primary" id="saveLockTimeBtn">儲存時間</button>
-      <button type="button" class="modal-btn" id="resetLockTimeBtn">恢復預設值</button>
-      <button type="button" class="modal-btn" id="cancelLockTimeBtn">取 消</button>
     </div>
   </div>
 
@@ -319,7 +338,7 @@
       <div class="qr-meta">
         <div>時間來源： 手機</div>
         <div>來源時間：<span id="qrSourceTime">115/11/21 03:23:27</span></div>
-        <button type="button" class="editable-lock-row" id="qrLockTimeBtn" style="border:none;">
+        <button type="button" class="editable-lock-row" id="qrLockTimeBtn">
           上鎖時間：<span id="qrLockTime">115/11/15 22:51:49</span>
         </button>
         <div>版本號：MDM 9.1 Build 1</div>
@@ -333,16 +352,20 @@
       const LOCK_TIME_KEY = "custom_lock_time";
       const DEFAULT_LOCK_TIME = "115/11/15 22:51:49";
 
-      let userID = localStorage.getItem(ID_KEY) || "J123219819";
-      let customLockTime = localStorage.getItem(LOCK_TIME_KEY) || DEFAULT_LOCK_TIME;
+      let userID = (localStorage.getItem(ID_KEY) || "J123219819").trim().toUpperCase();
+      let customLockTime = (localStorage.getItem(LOCK_TIME_KEY) || DEFAULT_LOCK_TIME).trim();
 
       const mainScreen = document.getElementById("mainScreen");
       const qrScreen = document.getElementById("qrScreen");
-      const actionModal = document.getElementById("actionModal");
+      const menuModal = document.getElementById("menuModal");
       const lockTimeModal = document.getElementById("lockTimeModal");
+      const idModal = document.getElementById("idModal");
+      const actionModal = document.getElementById("actionModal");
+
       const lockTimeInput = document.getElementById("lockTimeInput");
-      const mainLockTime = document.getElementById("mainLockTime");
-      const qrLockTime = document.getElementById("qrLockTime");
+      const idInput = document.getElementById("idInput");
+      const qrLockTimeEl = document.getElementById("qrLockTime");
+      const menuSummaryEl = document.getElementById("menuSummary");
 
       function formatMinguo(date) {
         const d = date || new Date();
@@ -355,33 +378,44 @@
         document.getElementById("liveClock").textContent = formatMinguo(new Date());
       }
 
-      function syncLockTimeUI() {
-        mainLockTime.textContent = `上鎖時間：${customLockTime}`;
-        qrLockTime.textContent = customLockTime;
+      function syncUI() {
+        qrLockTimeEl.textContent = customLockTime;
+        menuSummaryEl.textContent = `身分證：${userID}｜上鎖時間：${customLockTime}`;
       }
 
-      function openLockTimeModal() {
+      function openModal(el) {
+        el.classList.add("open");
+      }
+
+      function closeModal(el) {
+        el.classList.remove("open");
+      }
+
+      function openLockEditor() {
+        closeModal(menuModal);
         lockTimeInput.value = customLockTime;
-        lockTimeModal.classList.add("open");
+        openModal(lockTimeModal);
         setTimeout(() => lockTimeInput.focus(), 50);
       }
 
-      function closeLockTimeModal() {
-        lockTimeModal.classList.remove("open");
+      function openIdEditor() {
+        closeModal(menuModal);
+        idInput.value = userID;
+        openModal(idModal);
+        setTimeout(() => idInput.focus(), 50);
       }
 
       function refreshQR() {
         const nowStr = formatMinguo(new Date());
         document.getElementById("qrSourceTime").textContent = nowStr;
-        syncLockTimeUI();
+        syncUI();
 
-        const payload = String(userID || "J123219819").trim().toUpperCase();
         const container = document.getElementById("qrcode");
         container.innerHTML = "";
 
         if (typeof QRCode === "function") {
           new QRCode(container, {
-            text: payload,
+            text: userID,
             width: 304,
             height: 304,
             colorDark: "#000000",
@@ -393,45 +427,71 @@
         }
       }
 
-      mainLockTime.addEventListener("click", openLockTimeModal);
-      document.getElementById("qrLockTimeBtn").addEventListener("click", openLockTimeModal);
+      // 左上角三條線選單
+      document.getElementById("menuBtn").addEventListener("click", () => {
+        syncUI();
+        openModal(menuModal);
+      });
+      document.getElementById("closeMenuBtn").addEventListener("click", () => closeModal(menuModal));
+      menuModal.addEventListener("click", (e) => {
+        if (e.target === menuModal) closeModal(menuModal);
+      });
+
+      document.getElementById("openLockEditorBtn").addEventListener("click", openLockEditor);
+      document.getElementById("qrLockTimeBtn").addEventListener("click", openLockEditor);
 
       document.getElementById("saveLockTimeBtn").addEventListener("click", () => {
         const nextVal = lockTimeInput.value.trim();
         if (nextVal) {
           customLockTime = nextVal;
           localStorage.setItem(LOCK_TIME_KEY, customLockTime);
-          syncLockTimeUI();
+          syncUI();
         }
-        closeLockTimeModal();
+        closeModal(lockTimeModal);
       });
 
       document.getElementById("resetLockTimeBtn").addEventListener("click", () => {
         customLockTime = DEFAULT_LOCK_TIME;
         localStorage.removeItem(LOCK_TIME_KEY);
-        syncLockTimeUI();
-        closeLockTimeModal();
+        syncUI();
+        closeModal(lockTimeModal);
       });
 
-      document.getElementById("cancelLockTimeBtn").addEventListener("click", closeLockTimeModal);
+      document.getElementById("cancelLockTimeBtn").addEventListener("click", () => closeModal(lockTimeModal));
       lockTimeModal.addEventListener("click", (e) => {
-        if (e.target === lockTimeModal) closeLockTimeModal();
+        if (e.target === lockTimeModal) closeModal(lockTimeModal);
       });
 
-      document.getElementById("openModalBtn").addEventListener("click", () => {
-        actionModal.classList.add("open");
+      document.getElementById("openIdEditorBtn").addEventListener("click", openIdEditor);
+      document.getElementById("saveIdBtn").addEventListener("click", () => {
+        const nextID = idInput.value.trim().toUpperCase();
+        if (nextID) {
+          userID = nextID;
+          localStorage.setItem(ID_KEY, userID);
+          syncUI();
+          if (qrScreen.classList.contains("active")) refreshQR();
+        }
+        closeModal(idModal);
       });
-      document.getElementById("closeModalBtn").addEventListener("click", () => {
-        actionModal.classList.remove("open");
+      document.getElementById("cancelIdBtn").addEventListener("click", () => closeModal(idModal));
+      idModal.addEventListener("click", (e) => {
+        if (e.target === idModal) closeModal(idModal);
       });
+
+      document.getElementById("openGateFromMenuBtn").addEventListener("click", () => {
+        closeModal(menuModal);
+        openModal(actionModal);
+      });
+      document.getElementById("openModalBtn").addEventListener("click", () => openModal(actionModal));
+      document.getElementById("closeModalBtn").addEventListener("click", () => closeModal(actionModal));
       actionModal.addEventListener("click", (e) => {
-        if (e.target === actionModal) actionModal.classList.remove("open");
+        if (e.target === actionModal) closeModal(actionModal);
       });
 
       document.querySelectorAll("#actionModal [data-action]").forEach((btn) => {
         btn.addEventListener("click", () => {
           document.getElementById("qrActionTitle").textContent = btn.getAttribute("data-action");
-          actionModal.classList.remove("open");
+          closeModal(actionModal);
           mainScreen.classList.remove("active");
           qrScreen.classList.add("active");
           refreshQR();
@@ -445,15 +505,7 @@
 
       document.getElementById("refreshQrBtn").addEventListener("click", refreshQR);
 
-      document.getElementById("editIdBtn").addEventListener("click", () => {
-        const nextID = prompt("輸入要產生的身分證字號：", userID);
-        if (nextID && nextID.trim()) {
-          userID = nextID.trim().toUpperCase();
-          localStorage.setItem(ID_KEY, userID);
-        }
-      });
-
-      syncLockTimeUI();
+      syncUI();
       updateClock();
       setInterval(updateClock, 1000);
     })();
